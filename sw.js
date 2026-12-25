@@ -1,6 +1,6 @@
 // Fonctionnement hors ligne. Ce fichier ne touche jamais aux trajets (IndexedDB).
 // A chaque modification d'un fichier de l'application, augmente ce numero.
-const VERSION = 1;
+const VERSION = 2;
 
 const PREFIXE = 'conduite-accompagnee-v';
 const CACHE = PREFIXE + VERSION;

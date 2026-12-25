@@ -16,6 +16,7 @@ const estIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
 let trajets = [];
 let dateDepart = null;
 let connexion = 'non';
+let compte = '';
 let exportAuto = !estIOS;
 let trajetOuvert = null;
 let erreurSync = '';
@@ -48,8 +49,8 @@ function essayer(action) {
 }
 
 async function recharger() {
-  [trajets, dateDepart, connexion] = await Promise.all([
-    db.lireTrajets(), db.lireReglage('dateDepart'), dropbox.etatConnexion(),
+  [trajets, dateDepart, connexion, compte] = await Promise.all([
+    db.lireTrajets(), db.lireReglage('dateDepart'), dropbox.etatConnexion(), dropbox.lireCompte(),
   ]);
   exportAuto = (await db.lireReglage('exportAuto')) ?? !estIOS;
   const dernierExport = await db.lireReglage('dernierExport');
@@ -135,7 +136,7 @@ function afficherReglages(dernierExport) {
 
   $('etat-dropbox').textContent = !dropbox.estConfigure()
     ? 'Pas encore configur\u00E9 : suis le guide pour cr\u00E9er ta cl\u00E9 Dropbox. L\u2019application marche tr\u00E8s bien sans.'
-    : { non: 'Non connect\u00E9.', oui: 'Connect\u00E9.', expire: 'Connexion expir\u00E9e, reconnecte-toi.' }[connexion];
+    : { non: 'Non connect\u00E9.', oui: compte ? `Connect\u00E9 (${compte}).` : 'Connect\u00E9.', expire: 'Connexion expir\u00E9e, reconnecte-toi.' }[connexion];
   $('dropbox-connecte').hidden = connexion !== 'oui';
   $('dropbox-deconnecte').hidden = !dropbox.estConfigure() || connexion === 'oui';
 }
@@ -152,6 +153,7 @@ async function synchroniser() {
   erreurSync = '';
   try {
     await dropbox.synchroniser();
+    await dropbox.chercherCompte();
   } catch (erreur) {
     console.error(erreur);
     erreurSync = erreur instanceof TypeError ? 'Dropbox est injoignable' : erreur.message;

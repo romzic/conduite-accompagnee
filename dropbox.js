@@ -119,6 +119,28 @@ export async function deconnecter() {
   } catch { /* hors ligne : les jetons locaux sont deja effaces */ }
 }
 
+// --- Compte connecte ---
+
+// Adresse e-mail gardee sur ce telephone, ou '' si elle n'est pas connue.
+export async function lireCompte() {
+  const jetons = await lireReglage('dropbox');
+  return (jetons && jetons.compte) || '';
+}
+
+// Demande l'adresse a Dropbox une seule fois. Un echec ne doit jamais gener la synchronisation.
+export async function chercherCompte() {
+  if (await lireCompte()) return;
+  try {
+    const reponse = await appeler(`${API}/2/users/get_current_account`, {});
+    if (!reponse.ok) return;
+    const { email } = await reponse.json();
+    const jetons = await lireReglage('dropbox');
+    if (email && jetons) await ecrireReglage('dropbox', { ...jetons, compte: email });
+  } catch (erreur) {
+    console.warn(erreur);
+  }
+}
+
 // --- Appels a l'API ---
 
 async function jetonAcces(forcer) {
