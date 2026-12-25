@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11151b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-title" content="Conduite">
+  <title>Conduite accompagn&eacute;e</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Conduite accompagn&eacute;e</h1>
+    <button type="button" id="ouvrir-reglages" class="discret">R&eacute;glages</button>
+  </header>
+
+  <main>
+    <section class="carte" aria-labelledby="titre-km">
+      <h2 id="titre-km">Kilom&egrave;tres</h2>
+      <p class="grand"><span id="km-total">0</span> <small>km / 3000 km</small></p>
+      <progress id="jauge-km" max="3000" value="0" aria-labelledby="titre-km"></progress>
+      <p class="detail"><span id="km-pourcent"></span><span id="km-restants"></span></p>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-an">
+      <h2 id="titre-an">1 an de conduite</h2>
+      <p class="grand moyen" id="an-ecoule"></p>
+      <progress id="jauge-an" max="100" value="0" aria-labelledby="titre-an"></progress>
+      <p class="detail"><span id="an-depart"></span><span id="an-anniversaire"></span></p>
+    </section>
+
+    <section class="carte ligne" aria-labelledby="titre-temps">
+      <h2 id="titre-temps">Temps de conduite</h2>
+      <p class="grand moyen" id="temps-total"></p>
+    </section>
+
+    <button type="button" id="ajouter" class="principal">Ajouter un trajet</button>
+
+    <p id="etat-export" class="etat"></p>
+
+    <section aria-labelledby="titre-historique">
+      <h2 id="titre-historique">Historique</h2>
+      <p id="historique-vide" hidden>Aucun trajet pour l&rsquo;instant.</p>
+      <ul id="historique"></ul>
+    </section>
+  </main>
+
+  <dialog id="fenetre-trajet" aria-labelledby="titre-trajet">
+    <form id="form-trajet" method="dialog" autocomplete="off">
+      <h1 id="titre-trajet"></h1>
+      <div class="champ">
+        <label for="km">Distance (km)</label>
+        <input id="km" type="text" inputmode="decimal" required maxlength="7" pattern="\s*\d{1,4}([.,]\d{1,2})?\s*" data-error="erreur-km" autofocus>
+        <p id="erreur-km" class="erreur">Erreur : indique une distance, par exemple 12,5.</p>
+      </div>
+      <fieldset class="champ">
+        <legend>Dur&eacute;e</legend>
+        <div class="paire">
+          <label><input id="heures" type="number" inputmode="numeric" min="0" max="23" step="1" data-error="erreur-duree"> h</label>
+          <label><input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" data-error="erreur-duree"> min</label>
+        </div>
+        <p id="erreur-duree" class="erreur">Erreur : indique une dur&eacute;e d&rsquo;au moins 1 minute, avec 59 minutes au plus.</p>
+      </fieldset>
+      <div class="paire souple">
+        <div class="champ">
+          <label for="date">Date</label>
+          <input id="date" type="date" required data-error="erreur-date">
+          <p id="erreur-date" class="erreur">Erreur : choisis une date pass&eacute;e ou du jour.</p>
+        </div>
+        <div class="champ">
+          <label for="heure">Heure</label>
+          <input id="heure" type="time" required data-error="erreur-heure">
+          <p id="erreur-heure" class="erreur">Erreur : indique une heure.</p>
+        </div>
+      </div>
+      <div class="champ">
+        <label for="description">Description (facultative)</label>
+        <input id="description" type="text" maxlength="200" enterkeyhint="done">
+      </div>
+      <button type="submit" class="principal">Enregistrer</button>
+      <div class="paire">
+        <button type="button" class="fermer">Annuler</button>
+        <button type="button" id="supprimer" class="danger">Supprimer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-suppression" aria-labelledby="titre-suppression" aria-describedby="detail-suppression">
+    <form method="dialog">
+      <h1 id="titre-suppression">Supprimer ce trajet ?</h1>
+      <p id="detail-suppression"></p>
+      <div class="paire">
+        <button value="annuler" autofocus>Annuler</button>
+        <button value="supprimer" class="danger">Supprimer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fenetre-reglages" aria-labelledby="titre-reglages">
+    <div class="entete-fenetre">
+      <h1 id="titre-reglages">R&eacute;glages</h1>
+      <button type="button" class="fermer discret">Fermer</button>
+    </div>
+
+    <section>
+      <h2>Date de d&eacute;part</h2>
+      <div class="champ">
+        <label for="date-depart">D&eacute;but de la conduite accompagn&eacute;e</label>
+        <input id="date-depart" type="date">
+      </div>
+      <p class="aide" id="aide-depart"></p>
+      <button type="button" id="depart-auto">Utiliser la date du premier trajet</button>
+    </section>
+
+    <section>
+      <h2>Fichier CSV</h2>
+      <p id="dernier-export"></p>
+      <button type="button" id="exporter">Exporter maintenant</button>
+      <label class="case"><input type="checkbox" id="export-auto"> T&eacute;l&eacute;charger le fichier apr&egrave;s chaque changement</label>
+      <p class="aide">Ce t&eacute;l&eacute;chargement est inutile, donc suspendu, quand Dropbox est connect&eacute;.</p>
+      <label for="fichier-import" class="bouton">Importer un fichier CSV</label>
+      <input type="file" id="fichier-import" class="invisible" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain">
+    </section>
+
+    <section>
+      <h2>Dropbox</h2>
+      <p id="etat-dropbox"></p>
+      <div id="dropbox-connecte" hidden>
+        <button type="button" id="synchroniser">Synchroniser maintenant</button>
+        <button type="button" id="deconnecter">D&eacute;connecter ce t&eacute;l&eacute;phone</button>
+      </div>
+      <div id="dropbox-deconnecte" hidden>
+        <button type="button" id="connecter">Connecter Dropbox</button>
+        <details id="connexion-code">
+          <summary>Connexion par code (si le bouton ne marche pas)</summary>
+          <p>1. <a id="lien-code" target="_blank" rel="noopener">Ouvre la page Dropbox</a>, autorise l&rsquo;application et copie le code.</p>
+          <form id="form-code" method="dialog">
+            <label for="code">2. Colle le code ici</label>
+            <input id="code" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit">Valider le code</button>
+          </form>
+        </details>
+      </div>
+      <p class="aide">Adresse de retour &agrave; d&eacute;clarer dans Dropbox : <code id="adresse-retour"></code></p>
+    </section>
+
+    <p class="aide" id="etat-stockage"></p>
+  </dialog>
+
+  <div id="message" role="status" popover="manual"></div>
+</body>
+</html>
